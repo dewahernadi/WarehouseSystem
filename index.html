@@ -964,10 +964,7 @@
     /**
      * ============================================================================
      * AURUM WMS — FRONTEND STATE & GOOGLE APPS SCRIPT REST API CLIENT
-     * ============================================================================
-     */
-    // Konfigurasi Storage Keys & Default Web App URL Google Apps Script
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxkTQM6muKjmg3m16K2-Ii6fLb_O8WVM4DujsNX2XTfau_waTckZpXLWfQ3Pv8q2qqPmq/exec';
+    // Konfigurasi Storage Keys
     const STORAGE_KEYS = {
       GAS_URL: 'aurum_wms_gas_url',
       SESSION: 'aurum_wms_warehouse_session',
@@ -975,6 +972,9 @@
       DEMO_DB: 'aurum_wms_demo_database_v1',
       CACHE_DB: 'aurum_wms_live_cache_v1'
     };
+
+    // URL Default Google Apps Script Anda
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxkTQM6muKjmg3m16K2-Ii6fLb_O8WVM4DujsNX2XTfau_waTckZpXLWfQ3Pv8q2qqPmq/exec';
 
     // State Global Aplikasi
     const IS_GAS_HOSTED = typeof window.google !== 'undefined' && window.google.script && window.google.script.run;
@@ -1257,12 +1257,17 @@
           });
           result = typeof raw === 'string' ? JSON.parse(raw) : raw;
         } else {
-          const response = await fetch(`${appState.gasUrl}?action=getAllData`, {
-            method: 'GET',
-            redirect: 'follow'
-          });
-          if (!response.ok) throw new Error('Network error');
-          result = await response.json();
+          try {
+            const response = await fetch(`${appState.gasUrl}?action=getAllData`, {
+              method: 'GET',
+              redirect: 'follow'
+            });
+            if (!response.ok) throw new Error('Network error');
+            result = await response.json();
+          } catch (fetchErr) {
+            // Fallback JSONP otomatis jika Edge/Safari memblokir CORS redirect
+            result = await fetchGasJsonp(`${appState.gasUrl}?action=getAllData`);
+          }
         }
 
         if (result && result.status === 'success' && result.data) {
@@ -1290,6 +1295,40 @@
     }
 
     /**
+     * Helper JSONP Lintas Domain (Kebal Blokir CORS & Tracking Prevention Browser)
+     */
+    function fetchGasJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'gasJsonpCb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('JSONP Timeout'));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('JSONP Script Error'));
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    /**
      * Mengirim Mutasi Data (POST / UPDATE / DELETE) ke Google Apps Script
      */
     async function sendGasMutation(payload, onLocalUpdate) {
@@ -1314,14 +1353,20 @@
           });
           result = typeof raw === 'string' ? JSON.parse(raw) : raw;
         } else {
-          // Menggunakan text/plain agar terhindar dari CORS preflight OPTIONS di Google Apps Script
-          const response = await fetch(appState.gasUrl, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          });
-          result = await response.json();
+          try {
+            // Menggunakan text/plain agar terhindar dari CORS preflight OPTIONS di Google Apps Script
+            const response = await fetch(appState.gasUrl, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload)
+            });
+            result = await response.json();
+          } catch (postErr) {
+            // Fallback mutasi via JSONP jika fetch POST diblokir browser
+            const encoded = encodeURIComponent(JSON.stringify(payload));
+            result = await fetchGasJsonp(`${appState.gasUrl}?action=mutate&payload=${encoded}`);
+          }
         }
 
         if (result && result.status === 'success') {
