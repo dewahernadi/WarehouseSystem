@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AURUM WMS — Warehouse & Inventory Management</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter untuk tampilan modern ala Android Material 3 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Material Symbols Rounded (Google Android Icons) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (XLSX) untuk Export Excel & CSV -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- jsPDF & AutoTable untuk Export PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Konfigurasi Palet Warna Gold, Brown, Silver, Putih -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            gold: {
+              50: '#FBF8F1',
+              100: '#F5EEDB',
+              200: '#EBD9B0',
+              300: '#DFC17E',
+              400: '#D4A84F',
+              500: '#C5922E', // Primary Gold
+              600: '#A37321',
+              700: '#82571C',
+              800: '#6B461D',
+              900: '#593A1B',
+            },
+            brown: {
+              50: '#F8F5F3',
+              100: '#EFE8E3',
+              200: '#DDD0C7',
+              300: '#C4B0A3',
+              400: '#A68B7A',
+              500: '#8B6D5C',
+              600: '#6F5446',
+              700: '#574035', // Rich Espresso Brown
+              800: '#423028',
+              900: '#2A1E19', // Deep Dark Brown
+              950: '#1A120F',
+            },
+            silver: {
+              50: '#F8FAFC',
+              100: '#F1F5F9',
+              200: '#E2E8F0',
+              300: '#CBD5E1',
+              400: '#94A3B8',
+              500: '#64748B',
+              600: '#475569',
+              700: '#334155',
+              800: '#1E293B',
+            }
+          },
+          boxShadow: {
+            'material': '0 4px 20px -2px rgba(66, 48, 40, 0.08), 0 2px 6px -1px rgba(66, 48, 40, 0.04)',
+            'material-lg': '0 12px 32px -4px rgba(66, 48, 40, 0.14), 0 4px 12px -2px rgba(66, 48, 40, 0.06)',
+            'gold-glow': '0 6px 20px -3px rgba(197, 146, 46, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Pengaturan Smooth Scrolling & Scrollbar Elegan */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .material-symbols-rounded {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+      user-select: none;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(166, 139, 122, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(197, 146, 46, 0.65);
+    }
+    /* Animasi Halus Android Ripple & Fade */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+    /* Android Bottom Nav Safe Area */
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+
+<body class="bg-silver-50 text-brown-900 dark:bg-brown-950 dark:text-silver-100 transition-colors duration-300 min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ==================== GLOBAL LOADING SPINNER OVERLAY ==================== -->
+  <div id="globalLoader" class="fixed inset-0 z-[100] bg-brown-950/50 backdrop-blur-sm hidden items-center justify-center transition-opacity">
+    <div class="bg-white dark:bg-brown-900 border border-silver-200 dark:border-brown-700 rounded-3xl p-6 shadow-material-lg flex flex-col items-center gap-3 max-w-xs mx-4">
+      <div class="relative w-12 h-12">
+        <div class="absolute inset-0 rounded-full border-4 border-silver-200 dark:border-brown-700"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-gold-500 border-t-transparent animate-spin"></div>
+      </div>
+      <p id="loaderText" class="text-sm font-semibold text-brown-800 dark:text-silver-100 text-center">Menyinkronkan Spreadsheet...</p>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[110] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MOBILE BACKDROP SIDEBAR ==================== -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-brown-950/60 backdrop-blur-xs z-40 hidden lg:hidden transition-opacity"></div>
+
+  <!-- ==================== SIDEBAR NAVIGATION (DESKTOP & DRAWER MOBILE) ==================== -->
+  <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-white dark:bg-brown-900 border-r border-silver-200 dark:border-brown-800 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out shadow-material lg:shadow-none">
+    
+    <!-- Brand Header -->
+    <div class="p-5">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-gold-400 via-gold-500 to-brown-700 flex items-center justify-center text-white shadow-gold-glow">
+            <span class="material-symbols-rounded text-2xl">inventory_2</span>
+          </div>
+          <div>
+            <h1 class="font-display font-extrabold text-lg tracking-tight text-brown-900 dark:text-white leading-none">AURUM <span class="text-gold-500">WMS</span></h1>
+            <p class="text-[11px] font-medium text-silver-500 dark:text-brown-300 mt-1">Material & Warehouse Pro</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-2 rounded-xl text-silver-500 hover:bg-silver-100 dark:hover:bg-brown-800">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <!-- Status Koneksi Google Spreadsheet Card -->
+      <button onclick="openModal('apiConfigModal')" class="w-full text-left p-3 rounded-2xl bg-silver-50 dark:bg-brown-800/80 border border-silver-200 dark:border-brown-700 hover:border-gold-400 transition-all group">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="apiStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+            <span id="apiStatusLabel" class="text-xs font-semibold text-brown-800 dark:text-silver-200">Mode Demo Lokal</span>
+          </div>
+          <span class="material-symbols-rounded text-base text-silver-400 group-hover:text-gold-500">settings</span>
+        </div>
+        <p class="text-[11px] text-silver-500 dark:text-brown-300 mt-1 truncate" id="apiUrlPreview">Klik untuk hubungkan Google Apps Script</p>
+      </button>
+    </div>
+
+    <!-- Navigation Menu Items -->
+    <nav class="flex-1 px-4 space-y-1.5 overflow-y-auto">
+      <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-silver-400 dark:text-brown-400">
+        Akses Publik (Engineering / Tim)
+      </div>
+
+      <button onclick="switchTab('inventory')" data-nav="inventory" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all">
+        <span class="material-symbols-rounded text-xl">dashboard</span>
+        <span>Dashboard Inventory</span>
+      </button>
+
+      <!-- Menu Khusus Tim Warehouse (Hanya Tampil Setelah Login) -->
+      <div id="warehouseMenuSection" class="hidden pt-4 space-y-1.5">
+        <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-gold-600 dark:text-gold-400 flex items-center gap-1.5">
+          <span class="material-symbols-rounded text-sm">verified_user</span>
+          <span>Menu Tim Warehouse</span>
+        </div>
+
+        <button onclick="switchTab('receiving')" data-nav="receiving" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all">
+          <span class="material-symbols-rounded text-xl">move_to_inbox</span>
+          <span>Receiving (Barang Masuk)</span>
+        </button>
+
+        <button onclick="switchTab('issuance')" data-nav="issuance" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all">
+          <span class="material-symbols-rounded text-xl">outbox</span>
+          <span>Issuance (Barang Keluar)</span>
+        </button>
+
+        <button onclick="switchTab('master')" data-nav="master" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all">
+          <span class="material-symbols-rounded text-xl">database</span>
+          <span>Master Material & Project</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- User Session Footer -->
+    <div class="p-4 border-t border-silver-200 dark:border-brown-800">
+      <!-- State Belum Login -->
+      <div id="guestCard" class="p-3.5 rounded-2xl bg-gradient-to-br from-brown-800 to-brown-950 text-white shadow-material">
+        <div class="flex items-center gap-2.5 mb-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gold-500/20 border border-gold-400/40 flex items-center justify-center text-gold-400">
+            <span class="material-symbols-rounded text-xl">engineering</span>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-white">Engineering / Guest</p>
+            <p class="text-[11px] text-silver-300">Mode Lihat Real-Time</p>
+          </div>
+        </div>
+        <button onclick="openModal('loginModal')" class="w-full py-2.5 px-3 rounded-xl bg-gold-500 hover:bg-gold-600 active:scale-[0.98] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-gold-glow transition-all">
+          <span class="material-symbols-rounded text-base">login</span>
+          <span>Login Tim Warehouse</span>
+        </button>
+      </div>
+
+      <!-- State Sudah Login Warehouse -->
+      <div id="loggedUserCard" class="hidden p-3.5 rounded-2xl bg-gold-50 dark:bg-brown-800 border border-gold-200 dark:border-gold-700/50">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-gold-500 text-white font-bold flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-xl">badge</span>
+            </div>
+            <div class="truncate">
+              <p id="loggedUserName" class="text-xs font-bold text-brown-900 dark:text-white truncate">Admin Warehouse</p>
+              <p id="loggedUserRole" class="text-[11px] text-gold-700 dark:text-gold-400 font-medium truncate">Tim Warehouse</p>
+            </div>
+          </div>
+        </div>
+        <button onclick="handleLogout()" class="w-full py-2 px-3 rounded-xl bg-brown-800 hover:bg-brown-900 dark:bg-brown-950 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all">
+          <span class="material-symbols-rounded text-base">logout</span>
+          <span>Logout Sesi</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN CONTENT WRAPPER ==================== -->
+  <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-6">
+
+    <!-- Top App Bar (Android Material 3 Style) -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-brown-900/85 backdrop-blur-md border-b border-silver-200 dark:border-brown-800 px-4 sm:px-6 py-3.5">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2.5 rounded-xl bg-silver-100 dark:bg-brown-800 text-brown-800 dark:text-silver-200 active:scale-95 transition">
+            <span class="material-symbols-rounded">menu</span>
+          </button>
+          <div class="truncate">
+            <h2 id="pageTitle" class="font-display font-bold text-lg sm:text-xl text-brown-900 dark:text-white truncate">Dashboard Inventory</h2>
+            <p id="pageSubtitle" class="text-xs text-silver-500 dark:text-brown-300 truncate">Monitoring stok material & proyek secara real-time</p>
+          </div>
+        </div>
+
+        <!-- Right Quick Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Sync Button -->
+          <button onclick="syncAllData(true)" title="Sinkronkan Data Spreadsheet" class="p-2.5 rounded-xl bg-silver-100 dark:bg-brown-800 hover:bg-gold-100 dark:hover:bg-brown-700 text-brown-800 dark:text-gold-400 transition active:scale-95">
+            <span class="material-symbols-rounded text-xl">sync</span>
+          </button>
+
+          <!-- Dark / Light Mode Toggle -->
+          <button onclick="toggleTheme()" title="Ganti Tema Gelap / Terang" class="p-2.5 rounded-xl bg-silver-100 dark:bg-brown-800 hover:bg-gold-100 dark:hover:bg-brown-700 text-brown-800 dark:text-gold-400 transition active:scale-95">
+            <span id="themeIcon" class="material-symbols-rounded text-xl">dark_mode</span>
+          </button>
+
+          <!-- Mobile Login Quick Pill -->
+          <button id="mobileLoginBtn" onclick="openModal('loginModal')" class="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gold-500 text-white text-xs font-semibold shadow-gold-glow active:scale-95">
+            <span class="material-symbols-rounded text-base">login</span>
+            <span class="hidden sm:inline">Warehouse</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 space-y-6">
+
+      <!-- ==================== VIEW 1: DASHBOARD INVENTORY (PUBLIK) ==================== -->
+      <section id="view-inventory" class="animate-view space-y-6">
+
+        <!-- KPI Statistik Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white dark:bg-brown-900 rounded-3xl p-4 sm:p-5 border border-silver-200 dark:border-brown-800 shadow-material">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-silver-500 dark:text-brown-300">Total Jenis Item</span>
+              <div class="w-9 h-9 rounded-2xl bg-gold-100 dark:bg-gold-900/40 text-gold-600 dark:text-gold-400 flex items-center justify-center">
+                <span class="material-symbols-rounded text-xl">category</span>
+              </div>
+            </div>
+            <p id="statTotalItems" class="font-display font-extrabold text-2xl sm:text-3xl text-brown-900 dark:text-white">0</p>
+            <p class="text-[11px] text-silver-500 dark:text-brown-400 mt-1">Terdaftar di Master Material</p>
+          </div>
+
+          <div class="bg-white dark:bg-brown-900 rounded-3xl p-4 sm:p-5 border border-silver-200 dark:border-brown-800 shadow-material">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-silver-500 dark:text-brown-300">Total Receiving</span>
+              <div class="w-9 h-9 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <span class="material-symbols-rounded text-xl">arrow_downward</span>
+              </div>
+            </div>
+            <p id="statTotalReceiving" class="font-display font-extrabold text-2xl sm:text-3xl text-emerald-600 dark:text-emerald-400">0</p>
+            <p class="text-[11px] text-silver-500 dark:text-brown-400 mt-1">Akumulasi barang masuk</p>
+          </div>
+
+          <div class="bg-white dark:bg-brown-900 rounded-3xl p-4 sm:p-5 border border-silver-200 dark:border-brown-800 shadow-material">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-silver-500 dark:text-brown-300">Total Issuance</span>
+              <div class="w-9 h-9 rounded-2xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <span class="material-symbols-rounded text-xl">arrow_upward</span>
+              </div>
+            </div>
+            <p id="statTotalIssuance" class="font-display font-extrabold text-2xl sm:text-3xl text-amber-600 dark:text-amber-400">0</p>
+            <p class="text-[11px] text-silver-500 dark:text-brown-400 mt-1">Akumulasi barang keluar</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-brown-800 to-brown-950 text-white rounded-3xl p-4 sm:p-5 shadow-material">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-gold-300">Stock on Hand</span>
+              <div class="w-9 h-9 rounded-2xl bg-gold-500/20 text-gold-400 flex items-center justify-center">
+                <span class="material-symbols-rounded text-xl">inventory</span>
+              </div>
+            </div>
+            <p id="statStockOnHand" class="font-display font-extrabold text-2xl sm:text-3xl text-gold-400">0</p>
+            <p class="text-[11px] text-silver-300 mt-1">Stok tersedia siap pakai</p>
+          </div>
+        </div>
+
+        <!-- Sub-Tab Switcher (Android Segmented Button) -->
+        <div class="bg-silver-200/70 dark:bg-brown-900 p-1.5 rounded-2xl inline-flex w-full sm:w-auto border border-silver-200 dark:border-brown-800">
+          <button onclick="switchInventorySubTab('general')" id="subTabGeneralBtn" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-brown-800 text-brown-900 dark:text-gold-400 shadow-xs flex items-center justify-center gap-2">
+            <span class="material-symbols-rounded text-lg">table_rows</span>
+            <span>General Inventory</span>
+          </button>
+          <button onclick="switchInventorySubTab('project')" id="subTabProjectBtn" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-silver-600 dark:text-brown-300 flex items-center justify-center gap-2">
+            <span class="material-symbols-rounded text-lg">account_tree</span>
+            <span>Project List</span>
+          </button>
+        </div>
+
+        <!-- SUB-PANEL A: GENERAL INVENTORY -->
+        <div id="invPanelGeneral" class="space-y-4">
+          <!-- Search, Filter & Export Toolbar -->
+          <div class="bg-white dark:bg-brown-900 rounded-3xl p-4 sm:p-5 border border-silver-200 dark:border-brown-800 shadow-material space-y-4">
+            <div class="flex flex-col md:flex-row gap-3 justify-between">
+              <!-- Pencarian Cepat -->
+              <div class="relative flex-1">
+                <span class="material-symbols-rounded absolute left-3.5 top-1/2 -translate-y-1/2 text-silver-400">search</span>
+                <input type="text" id="invSearchInput" oninput="renderGeneralInventory()" placeholder="Cari Item Code, Deskripsi Material, PO, User, Project..." class="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500 transition" />
+              </div>
+
+              <!-- Export Buttons -->
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="exportInventory('pdf')" class="px-3.5 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 text-xs font-bold flex items-center gap-1.5 transition">
+                  <span class="material-symbols-rounded text-base">picture_as_pdf</span>
+                  <span>PDF</span>
+                </button>
+                <button onclick="exportInventory('xlsx')" class="px-3.5 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 transition">
+                  <span class="material-symbols-rounded text-base">table_view</span>
+                  <span>Excel</span>
+                </button>
+                <button onclick="exportInventory('csv')" class="px-3.5 py-2.5 rounded-2xl bg-silver-100 dark:bg-brown-800 text-brown-800 dark:text-silver-200 border border-silver-200 dark:border-brown-700 hover:bg-silver-200 text-xs font-bold flex items-center gap-1.5 transition">
+                  <span class="material-symbols-rounded text-base">csv</span>
+                  <span>CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Multi-Filter Grid (Tanggal, PO, Project, User, Departemen) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-silver-100 dark:border-brown-800">
+              <div>
+                <label class="block text-[11px] font-semibold text-silver-500 dark:text-brown-300 mb-1">Filter Tanggal</label>
+                <input type="date" id="filterDate" onchange="renderGeneralInventory()" class="w-full px-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-silver-500 dark:text-brown-300 mb-1">Filter PO</label>
+                <select id="filterPO" onchange="renderGeneralInventory()" class="w-full px-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500">
+                  <option value="">Semua PO</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-silver-500 dark:text-brown-300 mb-1">Filter Project</label>
+                <select id="filterProject" onchange="renderGeneralInventory()" class="w-full px-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500">
+                  <option value="">Semua Project</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-silver-500 dark:text-brown-300 mb-1">Filter User</label>
+                <select id="filterUser" onchange="renderGeneralInventory()" class="w-full px-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500">
+                  <option value="">Semua User</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-silver-500 dark:text-brown-300 mb-1">Filter Departemen</label>
+                <div class="flex gap-1.5">
+                  <select id="filterDept" onchange="renderGeneralInventory()" class="w-full px-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500">
+                    <option value="">Semua Dept</option>
+                  </select>
+                  <button onclick="resetInventoryFilters()" title="Reset Filter" class="px-2.5 py-2 rounded-xl bg-silver-200/70 dark:bg-brown-800 text-brown-700 dark:text-gold-400 hover:bg-gold-500 hover:text-white transition">
+                    <span class="material-symbols-rounded text-base">restart_alt</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel General Inventory Responsif -->
+          <div class="bg-white dark:bg-brown-900 rounded-3xl border border-silver-200 dark:border-brown-800 shadow-material overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-silver-100/80 dark:bg-brown-800/90 text-brown-800 dark:text-gold-300 text-[11px] font-bold uppercase tracking-wider border-b border-silver-200 dark:border-brown-700">
+                    <th class="py-3.5 px-4">Item Code</th>
+                    <th class="py-3.5 px-4">Deskripsi Material</th>
+                    <th class="py-3.5 px-4">Tgl Penerimaan</th>
+                    <th class="py-3.5 px-4 text-right">Stock Receiving</th>
+                    <th class="py-3.5 px-4 text-right">Stock Issued</th>
+                    <th class="py-3.5 px-4 text-right">Stock on Hand</th>
+                    <th class="py-3.5 px-4">User</th>
+                    <th class="py-3.5 px-4">Departemen</th>
+                  </tr>
+                </thead>
+                <tbody id="generalInventoryTbody" class="divide-y divide-silver-100 dark:divide-brown-800 text-xs sm:text-sm">
+                  <!-- Diisi dinamis oleh JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-PANEL B: PROJECT LIST & DETAIL TRANSAKSI PROYEK -->
+        <div id="invPanelProject" class="hidden space-y-5">
+          <!-- Pencarian Cepat Project -->
+          <div class="bg-white dark:bg-brown-900 rounded-3xl p-4 border border-silver-200 dark:border-brown-800 shadow-material flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div class="relative w-full sm:max-w-md">
+              <span class="material-symbols-rounded absolute left-3.5 top-1/2 -translate-y-1/2 text-silver-400">search</span>
+              <input type="text" id="projectSearchInput" oninput="renderProjectCards()" placeholder="Cari Kode Project, Nama Project, atau Lokasi..." class="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+            </div>
+            <p class="text-xs text-silver-500 dark:text-brown-300">Klik kartu project untuk melihat rincian <strong class="text-brown-800 dark:text-gold-400">Received, Issued & Stock on Hand</strong></p>
+          </div>
+
+          <!-- Grid Kartu Project -->
+          <div id="projectCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+
+          <!-- Detail Item per Project (Muncul saat Project diklik) -->
+          <div id="projectDetailContainer" class="hidden bg-white dark:bg-brown-900 rounded-3xl p-5 border-2 border-gold-400/70 shadow-material-lg space-y-4 animate-view">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-silver-200 dark:border-brown-800">
+              <div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-gold-100 dark:bg-gold-900/50 text-gold-700 dark:text-gold-300 mb-1">
+                  <span class="material-symbols-rounded text-sm">folder_special</span> Rincian Inventory Project
+                </span>
+                <h3 id="selectedProjectTitle" class="font-display font-bold text-lg text-brown-900 dark:text-white">Nama Project</h3>
+                <p id="selectedProjectMeta" class="text-xs text-silver-500 dark:text-brown-300">Kode • Lokasi</p>
+              </div>
+              <button onclick="closeProjectDetail()" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-silver-100 dark:bg-brown-800 text-xs font-semibold flex items-center gap-1 hover:bg-silver-200">
+                <span class="material-symbols-rounded text-base">close</span> Tutup Detail
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-silver-100/80 dark:bg-brown-800 text-brown-800 dark:text-gold-300 text-[11px] font-bold uppercase">
+                    <th class="py-3 px-4">Item Code</th>
+                    <th class="py-3 px-4">Deskripsi Material</th>
+                    <th class="py-3 px-4 text-right">Received Item</th>
+                    <th class="py-3 px-4 text-right">Issued Item</th>
+                    <th class="py-3 px-4 text-right">Stock on Hand</th>
+                  </tr>
+                </thead>
+                <tbody id="projectDetailTbody" class="divide-y divide-silver-100 dark:divide-brown-800 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: RECEIVING (KHUSUS TIM WAREHOUSE) ==================== -->
+      <section id="view-receiving" class="hidden animate-view space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Form Input Receiving -->
+          <div class="lg:col-span-5 bg-white dark:bg-brown-900 rounded-3xl p-5 sm:p-6 border border-silver-200 dark:border-brown-800 shadow-material h-fit">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <span class="material-symbols-rounded">move_to_inbox</span>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg text-brown-900 dark:text-white">Catat Barang Masuk</h3>
+                <p class="text-xs text-silver-500 dark:text-brown-300">Otomatis tersimpan ke sheet Receiving</p>
+              </div>
+            </div>
+
+            <form id="receivingForm" onsubmit="submitReceiving(event)" novalidate class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tanggal Penerimaan <span class="text-rose-500">*</span></label>
+                <input type="date" id="recDate" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Nomor PO Penerimaan <span class="text-rose-500">*</span></label>
+                <select id="recPO" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500"></select>
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Project Tujuan <span class="text-rose-500">*</span></label>
+                <select id="recProject" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500"></select>
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Pilih Material (Item Code) <span class="text-rose-500">*</span></label>
+                <select id="recItem" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500"></select>
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Jumlah Diterima (Qty) <span class="text-rose-500">*</span></label>
+                <input type="number" min="1" step="any" id="recQty" placeholder="Contoh: 50" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">User Penerima <span class="text-rose-500">*</span></label>
+                  <select id="recUser" onchange="autoFillDept('recUser', 'recDept')" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500"></select>
+                  <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Departemen <span class="text-rose-500">*</span></label>
+                  <input type="text" id="recDept" placeholder="Otomatis / Isi Dept" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+                  <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full mt-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-600 hover:to-brown-700 text-white font-bold text-sm shadow-gold-glow active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-rounded text-lg">save</span>
+                <span>Simpan Receiving ke Spreadsheet</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Riwayat Transaksi Receiving -->
+          <div class="lg:col-span-7 bg-white dark:bg-brown-900 rounded-3xl p-5 sm:p-6 border border-silver-200 dark:border-brown-800 shadow-material flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg text-brown-900 dark:text-white">Riwayat Receiving</h3>
+                <p class="text-xs text-silver-500 dark:text-brown-300">Log penerimaan barang terbaru</p>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <span class="material-symbols-rounded absolute left-3 top-1/2 -translate-y-1/2 text-silver-400 text-lg">search</span>
+                <input type="text" id="recSearchInput" oninput="renderReceivingTable()" placeholder="Cari PO, Item, Project..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-silver-100/80 dark:bg-brown-800 text-brown-800 dark:text-gold-300 text-[11px] font-bold uppercase">
+                    <th class="py-3 px-3">Tanggal</th>
+                    <th class="py-3 px-3">No. PO</th>
+                    <th class="py-3 px-3">Material</th>
+                    <th class="py-3 px-3">Project</th>
+                    <th class="py-3 px-3 text-right">Qty</th>
+                    <th class="py-3 px-3">User / Dept</th>
+                    <th class="py-3 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="receivingTbody" class="divide-y divide-silver-100 dark:divide-brown-800 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: ISSUANCE (KHUSUS TIM WAREHOUSE) ==================== -->
+      <section id="view-issuance" class="hidden animate-view space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Form Input Issuance -->
+          <div class="lg:col-span-5 bg-white dark:bg-brown-900 rounded-3xl p-5 sm:p-6 border border-silver-200 dark:border-brown-800 shadow-material h-fit">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <span class="material-symbols-rounded">outbox</span>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg text-brown-900 dark:text-white">Catat Barang Keluar</h3>
+                <p class="text-xs text-silver-500 dark:text-brown-300">Otomatis memotong stok & masuk sheet Issuance</p>
+              </div>
+            </div>
+
+            <form id="issuanceForm" onsubmit="submitIssuance(event)" novalidate class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tanggal Pengeluaran <span class="text-rose-500">*</span></label>
+                <input type="date" id="issDate" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Project Pengguna <span class="text-rose-500">*</span></label>
+                <select id="issProject" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500"></select>
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Pilih Material (Item Code) <span class="text-rose-500">*</span></label>
+                <select id="issItem" onchange="updateAvailableStockHint()" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500"></select>
+                <p id="issStockHint" class="text-[11px] font-semibold text-gold-600 dark:text-gold-400 mt-1"></p>
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">Jumlah Dikeluarkan (Qty) <span class="text-rose-500">*</span></label>
+                <input type="number" min="1" step="any" id="issQty" placeholder="Contoh: 10" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+                <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">User Pemohon <span class="text-rose-500">*</span></label>
+                  <select id="issUser" onchange="autoFillDept('issUser', 'issDept')" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500"></select>
+                  <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Departemen <span class="text-rose-500">*</span></label>
+                  <input type="text" id="issDept" placeholder="Otomatis / Isi Dept" class="w-full px-3.5 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+                  <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full mt-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-brown-700 to-brown-900 hover:from-gold-600 hover:to-brown-800 text-white font-bold text-sm shadow-material active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-rounded text-lg">send</span>
+                <span>Simpan Issuance ke Spreadsheet</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Riwayat Transaksi Issuance -->
+          <div class="lg:col-span-7 bg-white dark:bg-brown-900 rounded-3xl p-5 sm:p-6 border border-silver-200 dark:border-brown-800 shadow-material flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg text-brown-900 dark:text-white">Riwayat Issuance</h3>
+                <p class="text-xs text-silver-500 dark:text-brown-300">Log pengeluaran material ke lapangan</p>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <span class="material-symbols-rounded absolute left-3 top-1/2 -translate-y-1/2 text-silver-400 text-lg">search</span>
+                <input type="text" id="issSearchInput" oninput="renderIssuanceTable()" placeholder="Cari Item, Project, User..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-silver-100/80 dark:bg-brown-800 text-brown-800 dark:text-gold-300 text-[11px] font-bold uppercase">
+                    <th class="py-3 px-3">Tanggal</th>
+                    <th class="py-3 px-3">Material</th>
+                    <th class="py-3 px-3">Project</th>
+                    <th class="py-3 px-3 text-right">Qty Keluar</th>
+                    <th class="py-3 px-3">User / Dept</th>
+                    <th class="py-3 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="issuanceTbody" class="divide-y divide-silver-100 dark:divide-brown-800 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: MASTER DATA (MATERIAL & PROJECT CRUD) ==================== -->
+      <section id="view-master" class="hidden animate-view space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- MASTER MATERIAL CARD -->
+          <div class="bg-white dark:bg-brown-900 rounded-3xl p-5 sm:p-6 border border-silver-200 dark:border-brown-800 shadow-material space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gold-100 dark:bg-gold-900/40 text-gold-600 dark:text-gold-400 flex items-center justify-center">
+                  <span class="material-symbols-rounded">inventory_2</span>
+                </div>
+                <div>
+                  <h3 class="font-display font-bold text-base text-brown-900 dark:text-white">Master Material</h3>
+                  <p class="text-[11px] text-silver-500 dark:text-brown-300">Sheet: Item Code List</p>
+                </div>
+              </div>
+              <button onclick="openMaterialModal()" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white text-xs font-bold flex items-center gap-1 shadow-gold-glow active:scale-95 transition">
+                <span class="material-symbols-rounded text-base">add</span> Tambah
+              </button>
+            </div>
+
+            <!-- Pencarian Master Material -->
+            <div class="relative">
+              <span class="material-symbols-rounded absolute left-3 top-1/2 -translate-y-1/2 text-silver-400 text-lg">search</span>
+              <input type="text" id="masterMatSearch" oninput="renderMasterMaterials()" placeholder="Cari kode atau nama material..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500" />
+            </div>
+
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-silver-100/80 dark:bg-brown-800 text-brown-800 dark:text-gold-300 text-[11px] font-bold uppercase">
+                    <th class="py-2.5 px-3">Item Code</th>
+                    <th class="py-2.5 px-3">Description</th>
+                    <th class="py-2.5 px-3">Unit</th>
+                    <th class="py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="masterMaterialTbody" class="divide-y divide-silver-100 dark:divide-brown-800 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- MASTER PROJECT CARD -->
+          <div class="bg-white dark:bg-brown-900 rounded-3xl p-5 sm:p-6 border border-silver-200 dark:border-brown-800 shadow-material space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-brown-100 dark:bg-brown-800 text-brown-700 dark:text-gold-400 flex items-center justify-center">
+                  <span class="material-symbols-rounded">domain</span>
+                </div>
+                <div>
+                  <h3 class="font-display font-bold text-base text-brown-900 dark:text-white">Master Project</h3>
+                  <p class="text-[11px] text-silver-500 dark:text-brown-300">Sheet: Daftar Project</p>
+                </div>
+              </div>
+              <button onclick="openProjectModal()" class="px-3.5 py-2 rounded-xl bg-brown-800 hover:bg-brown-900 dark:bg-gold-500 dark:hover:bg-gold-600 text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition">
+                <span class="material-symbols-rounded text-base">add</span> Tambah
+              </button>
+            </div>
+
+            <!-- Pencarian Master Project -->
+            <div class="relative">
+              <span class="material-symbols-rounded absolute left-3 top-1/2 -translate-y-1/2 text-silver-400 text-lg">search</span>
+              <input type="text" id="masterProjSearch" oninput="renderMasterProjects()" placeholder="Cari kode, nama project, lokasi..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs focus:outline-none focus:border-gold-500" />
+            </div>
+
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-silver-100/80 dark:bg-brown-800 text-brown-800 dark:text-gold-300 text-[11px] font-bold uppercase">
+                    <th class="py-2.5 px-3">Project Code</th>
+                    <th class="py-2.5 px-3">Project Name</th>
+                    <th class="py-2.5 px-3">Lokasi</th>
+                    <th class="py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="masterProjectTbody" class="divide-y divide-silver-100 dark:divide-brown-800 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== ANDROID BOTTOM NAVIGATION BAR (MOBILE) ==================== -->
+  <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-brown-900/95 backdrop-blur-md border-t border-silver-200 dark:border-brown-800 px-2 pt-1.5 pb-safe flex justify-around items-center shadow-material-lg">
+    <button onclick="switchTab('inventory')" data-nav="inventory" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-[11px] font-semibold">
+      <span class="material-symbols-rounded text-xl">dashboard</span>
+      <span>Inventory</span>
+    </button>
+    <button onclick="switchTab('receiving')" data-nav="receiving" class="nav-btn warehouse-mobile-nav hidden flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-[11px] font-semibold">
+      <span class="material-symbols-rounded text-xl">move_to_inbox</span>
+      <span>Receiving</span>
+    </button>
+    <button onclick="switchTab('issuance')" data-nav="issuance" class="nav-btn warehouse-mobile-nav hidden flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-[11px] font-semibold">
+      <span class="material-symbols-rounded text-xl">outbox</span>
+      <span>Issuance</span>
+    </button>
+    <button onclick="switchTab('master')" data-nav="master" class="nav-btn warehouse-mobile-nav hidden flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-[11px] font-semibold">
+      <span class="material-symbols-rounded text-xl">database</span>
+      <span>Master</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL 1: LOGIN TIM WAREHOUSE ==================== -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-brown-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-brown-900 border border-silver-200 dark:border-brown-700 rounded-3xl w-full max-w-md p-6 shadow-material-lg animate-view">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gold-500 text-white flex items-center justify-center shadow-gold-glow">
+            <span class="material-symbols-rounded text-2xl">lock_person</span>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-lg text-brown-900 dark:text-white">Login Tim Warehouse</h3>
+            <p class="text-xs text-silver-500 dark:text-brown-300">Verifikasi akun dari sheet Team</p>
+          </div>
+        </div>
+        <button onclick="closeModal('loginModal')" class="p-2 rounded-xl hover:bg-silver-100 dark:hover:bg-brown-800 text-silver-500">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" novalidate class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Username <span class="text-rose-500">*</span></label>
+          <input type="text" id="loginUsername" placeholder="Masukkan username warehouse" class="w-full px-4 py-3 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Password <span class="text-rose-500">*</span></label>
+          <input type="password" id="loginPassword" placeholder="Masukkan password" class="w-full px-4 py-3 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-gold-50 dark:bg-brown-800/80 border border-gold-200 dark:border-brown-700 text-[11px] text-brown-700 dark:text-silver-300">
+          <strong>Akun Demo Default:</strong> Username <code class="font-bold text-gold-700 dark:text-gold-400">warehouse</code> / Password <code class="font-bold text-gold-700 dark:text-gold-400">admin123</code> (atau sesuai data sheet <strong>Team</strong>).
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-sm shadow-gold-glow active:scale-[0.98] transition-all">
+          Masuk ke Dashboard Warehouse
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CRUD MASTER MATERIAL ==================== -->
+  <div id="materialModal" class="fixed inset-0 z-50 bg-brown-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-brown-900 border border-silver-200 dark:border-brown-700 rounded-3xl w-full max-w-md p-6 shadow-material-lg animate-view">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="materialModalTitle" class="font-display font-bold text-lg text-brown-900 dark:text-white">Tambah Material Baru</h3>
+        <button onclick="closeModal('materialModal')" class="p-2 rounded-xl hover:bg-silver-100 dark:hover:bg-brown-800 text-silver-500">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <form id="materialForm" onsubmit="saveMaterial(event)" novalidate class="space-y-4">
+        <input type="hidden" id="matEditOldCode" />
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Item Code <span class="text-rose-500">*</span></label>
+          <input type="text" id="matCodeInput" placeholder="Contoh: MAT-EL-001" class="w-full px-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Description Material <span class="text-rose-500">*</span></label>
+          <input type="text" id="matDescInput" placeholder="Contoh: Kabel NYY 4x16mm Supreme" class="w-full px-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Satuan (Unit) <span class="text-rose-500">*</span></label>
+          <input type="text" id="matUnitInput" placeholder="Contoh: Meter / Pcs / Box / Kg" class="w-full px-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('materialModal')" class="flex-1 py-2.5 rounded-2xl bg-silver-100 dark:bg-brown-800 text-xs font-bold">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-gold-500 hover:bg-gold-600 text-white text-xs font-bold shadow-gold-glow">Simpan Material</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: CRUD MASTER PROJECT ==================== -->
+  <div id="projectModal" class="fixed inset-0 z-50 bg-brown-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-brown-900 border border-silver-200 dark:border-brown-700 rounded-3xl w-full max-w-md p-6 shadow-material-lg animate-view">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="projectModalTitle" class="font-display font-bold text-lg text-brown-900 dark:text-white">Tambah Project Baru</h3>
+        <button onclick="closeModal('projectModal')" class="p-2 rounded-xl hover:bg-silver-100 dark:hover:bg-brown-800 text-silver-500">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <form id="projectForm" onsubmit="saveProject(event)" novalidate class="space-y-4">
+        <input type="hidden" id="projEditOldCode" />
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Project Code <span class="text-rose-500">*</span></label>
+          <input type="text" id="projCodeInput" placeholder="Contoh: PRJ-2026-01" class="w-full px-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Project Name <span class="text-rose-500">*</span></label>
+          <input type="text" id="projNameInput" placeholder="Contoh: Pembangunan Gardu Induk Kendari" class="w-full px-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Lokasi Project <span class="text-rose-500">*</span></label>
+          <input type="text" id="projLocInput" placeholder="Contoh: Sulawesi Tenggara" class="w-full px-4 py-2.5 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-sm focus:outline-none focus:border-gold-500" />
+          <p class="err-msg hidden text-[11px] text-rose-500 mt-1 font-medium"></p>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('projectModal')" class="flex-1 py-2.5 rounded-2xl bg-silver-100 dark:bg-brown-800 text-xs font-bold">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-brown-800 hover:bg-brown-900 dark:bg-gold-500 text-white text-xs font-bold">Simpan Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: KONFIGURASI GOOGLE APPS SCRIPT API ==================== -->
+  <div id="apiConfigModal" class="fixed inset-0 z-50 bg-brown-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-brown-900 border border-silver-200 dark:border-brown-700 rounded-3xl w-full max-w-lg p-6 shadow-material-lg animate-view">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gold-100 dark:bg-gold-900/40 text-gold-600 dark:text-gold-400 flex items-center justify-center">
+            <span class="material-symbols-rounded">cloud_sync</span>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-lg text-brown-900 dark:text-white">Koneksi Google Spreadsheet</h3>
+            <p class="text-xs text-silver-500 dark:text-brown-300">REST API Google Apps Script Web App</p>
+          </div>
+        </div>
+        <button onclick="closeModal('apiConfigModal')" class="p-2 rounded-xl hover:bg-silver-100 dark:hover:bg-brown-800 text-silver-500">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Web App URL (Google Apps Script)</label>
+          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-4 py-3 rounded-2xl bg-silver-50 dark:bg-brown-950 border border-silver-200 dark:border-brown-700 text-xs font-mono focus:outline-none focus:border-gold-500" />
+          <p class="text-[11px] text-silver-500 dark:text-brown-400 mt-1.5">
+            Kosongkan jika ingin mencoba aplikasi dalam <strong>Mode Demo Lokal</strong>. Isi URL Deployment GAS agar seluruh transaksi tersimpan ke Google Spreadsheet.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button type="button" onclick="disconnectGasApi()" class="px-4 py-2.5 rounded-2xl bg-silver-100 dark:bg-brown-800 text-xs font-bold text-brown-700 dark:text-silver-300">Gunakan Mode Demo</button>
+          <button type="button" onclick="saveGasApiUrl()" class="flex-1 py-2.5 px-4 rounded-2xl bg-gold-500 hover:bg-gold-600 text-white text-xs font-bold shadow-gold-glow">Simpan & Hubungkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: KONFIRMASI HAPUS (CUSTOM DIALOG PENGGANTI CONFIRM()) ==================== -->
+  <div id="confirmDeleteModal" class="fixed inset-0 z-50 bg-brown-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-brown-900 border border-silver-200 dark:border-brown-700 rounded-3xl w-full max-w-sm p-6 shadow-material-lg animate-view text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-3">
+        <span class="material-symbols-rounded text-2xl">delete_forever</span>
+      </div>
+      <h3 class="font-display font-bold text-base text-brown-900 dark:text-white">Konfirmasi Hapus Data</h3>
+      <p id="confirmDeleteText" class="text-xs text-silver-500 dark:text-brown-300 mt-1.5 mb-5">Apakah Anda yakin ingin menghapus data ini dari Spreadsheet?</p>
+      <div class="flex gap-2.5">
+        <button onclick="closeModal('confirmDeleteModal')" class="flex-1 py-2.5 rounded-2xl bg-silver-100 dark:bg-brown-800 text-xs font-bold">Batal</button>
+        <button id="confirmDeleteYesBtn" class="flex-1 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT CORE APPLICATION LOGIC ==================== -->
+  <script>
+    /**
+     * ============================================================================
+     * AURUM WMS — FRONTEND STATE & GOOGLE APPS SCRIPT REST API CLIENT
+     * ============================================================================
+     */
+    // Konfigurasi Storage Keys & Default Web App URL Google Apps Script
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxkTQM6muKjmg3m16K2-Ii6fLb_O8WVM4DujsNX2XTfau_waTckZpXLWfQ3Pv8q2qqPmq/exec';
+    const STORAGE_KEYS = {
+      GAS_URL: 'aurum_wms_gas_url',
+      SESSION: 'aurum_wms_warehouse_session',
+      THEME: 'aurum_wms_theme',
+      DEMO_DB: 'aurum_wms_demo_database_v1',
+      CACHE_DB: 'aurum_wms_live_cache_v1'
+    };
+
+    // State Global Aplikasi
+    const IS_GAS_HOSTED = typeof window.google !== 'undefined' && window.google.script && window.google.script.run;
+    let appState = {
+      gasUrl: localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL,
+      currentUser: JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null'),
+      activeTab: 'inventory',
+      selectedProjectCode: null,
+      db: {
+        users: [],       // Sheet: User List (user, departemen)
+        materials: [],   // Sheet: Item Code List (itemCode, description, unit)
+        team: [],        // Sheet: Team (username, password, nama, role)
+        pos: [],         // Sheet: Daftar PO Penerimaan (poNumber, supplier, date)
+        projects: [],    // Sheet: Daftar Project (projectCode, projectName, location)
+        receiving: [],   // Sheet: Receiving (id, date, poNumber, projectCode, itemCode, qty, user, departemen)
+        issuance: []     // Sheet: Issuance (id, date, projectCode, itemCode, qty, user, departemen)
+      }
+    };
+
+    // Data Awal Bawaan untuk Mode Demo / Offline Fallback
+    const DEFAULT_DEMO_DATA = {
+      users: [
+        { user: 'Budi Santoso', departemen: 'Civil & Structure' },
+        { user: 'Rina Wijaya', departemen: 'Electrical Engineering' },
+        { user: 'Dedi Pratama', departemen: 'Mechanical & Piping' },
+        { user: 'Andi Saputra', departemen: 'Warehouse & Logistic' }
+      ],
+      materials: [
+        { itemCode: 'MAT-CV-001', description: 'Semen Portland Tipe I (50 Kg)', unit: 'Sak' },
+        { itemCode: 'MAT-CV-002', description: 'Besi Beton Ulir D16 SNI (12m)', unit: 'Batang' },
+        { itemCode: 'MAT-EL-001', description: 'Kabel Power NYY 4x16mm Supreme', unit: 'Meter' },
+        { itemCode: 'MAT-ME-001', description: 'Pipa Galvanis Medium 2 Inch', unit: 'Batang' }
+      ],
+      team: [
+        { username: 'warehouse', password: '123', nama: 'Kepala Gudang Utama', role: 'Supervisor Warehouse' },
+        { username: 'admin', password: '123', nama: 'Staff Admin Warehouse', role: 'Admin Inventory' }
+      ],
+      pos: [
+        { poNumber: 'PO-2026-001', supplier: 'PT Semen Nusantara', date: '2026-12-01' },
+        { poNumber: 'PO-2026-002', supplier: 'PT Krakatau Steel Tbk', date: '2026-12-05' },
+        { poNumber: 'PO-2026-003', supplier: 'PT Supreme Cable Mfg', date: '2026-12-10' }
+      ],
+      projects: [
+        { projectCode: 'PRJ-KDI-01', projectName: 'Konstruksi Smelter & Gardu Induk', location: 'Konawe, Sultra' },
+        { projectCode: 'PRJ-KDI-02', projectName: 'Pembangunan Jetty & Gudang Logistik', location: 'Kendari, Sultra' }
+      ],
+      receiving: [
+        { id: 'REC-101', date: '2026-12-02', poNumber: 'PO-2026-001', projectCode: 'PRJ-KDI-01', itemCode: 'MAT-CV-001', qty: 250, user: 'Budi Santoso', departemen: 'Civil & Structure' },
+        { id: 'REC-102', date: '2026-12-06', poNumber: 'PO-2026-002', projectCode: 'PRJ-KDI-01', itemCode: 'MAT-CV-002', qty: 180, user: 'Budi Santoso', departemen: 'Civil & Structure' },
+        { id: 'REC-103', date: '2026-12-11', poNumber: 'PO-2026-003', projectCode: 'PRJ-KDI-02', itemCode: 'MAT-EL-001', qty: 500, user: 'Rina Wijaya', departemen: 'Electrical Engineering' }
+      ],
+      issuance: [
+        { id: 'ISS-201', date: '2026-12-08', projectCode: 'PRJ-KDI-01', itemCode: 'MAT-CV-001', qty: 90, user: 'Budi Santoso', departemen: 'Civil & Structure' },
+        { id: 'ISS-202', date: '2026-12-12', projectCode: 'PRJ-KDI-02', itemCode: 'MAT-EL-001', qty: 150, user: 'Rina Wijaya', departemen: 'Electrical Engineering' }
+      ]
+    };
+
+    /**
+     * ==================== INISIALISASI APLIKASI ====================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      setDefaultDates();
+      updateApiStatusBadge();
+      updateSessionUI();
+      syncAllData(false);
+    });
+
+    function setDefaultDates() {
+      const today = new Date().toISOString().split('T')[0];
+      const recDate = document.getElementById('recDate');
+      const issDate = document.getElementById('issDate');
+      if (recDate) recDate.value = today;
+      if (issDate) issDate.value = today;
+    }
+
+    /**
+     * ==================== THEME MANAGER (DARK / LIGHT MODE) ====================
+     */
+    function initTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      document.getElementById('themeIcon').textContent = savedTheme === 'dark' ? 'light_mode' : 'dark_mode';
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      document.getElementById('themeIcon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+
+    /**
+     * ==================== UI HELPERS: LOADING, TOAST, MODAL, SIDEBAR ====================
+     */
+    function showLoader(show, text = 'Menyinkronkan Google Spreadsheet...') {
+      const loader = document.getElementById('globalLoader');
+      document.getElementById('loaderText').textContent = text;
+      if (show) {
+        loader.classList.remove('hidden');
+        loader.classList.add('flex');
+      } else {
+        loader.classList.add('hidden');
+        loader.classList.remove('flex');
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const isSuccess = type === 'success';
+      const isError = type === 'error';
+
+      const bgClass = isSuccess
+        ? 'bg-emerald-900/95 border-emerald-500 text-white'
+        : isError
+        ? 'bg-rose-900/95 border-rose-500 text-white'
+        : 'bg-brown-900/95 border-gold-500 text-white';
+
+      const iconName = isSuccess ? 'check_circle' : isError ? 'error' : 'info';
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border shadow-material-lg backdrop-blur-md transform transition-all duration-300 translate-y-0 opacity-100 ${bgClass}`;
+      toast.innerHTML = `
+        <span class="material-symbols-rounded text-xl shrink-0">${iconName}</span>
+        <p class="text-xs sm:text-sm font-semibold flex-1">${message}</p>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      if (modalId === 'apiConfigModal') {
+        document.getElementById('gasUrlInput').value = appState.gasUrl;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      clearFormErrors(modal);
+    }
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('appSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    /**
+     * ==================== VALIDASI FORM (TIDAK BOLEH ADA FIELD KOSONG) ====================
+     */
+    function clearFormErrors(container) {
+      container.querySelectorAll('.err-msg').forEach(el => {
+        el.textContent = '';
+        el.classList.add('hidden');
+      });
+      container.querySelectorAll('input, select').forEach(el => {
+        el.classList.remove('border-rose-500');
+      });
+    }
+
+    function validateFields(fieldRules) {
+      let isValid = true;
+      fieldRules.forEach(({ id, label }) => {
+        const input = document.getElementById(id);
+        const errEl = input.parentElement.querySelector('.err-msg');
+        const val = (input.value || '').trim();
+
+        if (!val) {
+          isValid = false;
+          input.classList.add('border-rose-500');
+          if (errEl) {
+            errEl.textContent = `Field ${label} wajib diisi dan tidak boleh kosong.`;
+            errEl.classList.remove('hidden');
+          }
+        } else {
+          input.classList.remove('border-rose-500');
+          if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+          }
+        }
+      });
+      return isValid;
+    }
+
+    /**
+     * ==================== KONEKSI GOOGLE APPS SCRIPT REST API ====================
+     */
+    function updateApiStatusBadge() {
+      const dot = document.getElementById('apiStatusDot');
+      const label = document.getElementById('apiStatusLabel');
+      const preview = document.getElementById('apiUrlPreview');
+
+      if (IS_GAS_HOSTED) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        label.textContent = 'Google Spreadsheet Aktif';
+        preview.textContent = 'Terhubung langsung via Apps Script Web App';
+      } else if (appState.gasUrl) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        label.textContent = 'Google Spreadsheet Aktif';
+        preview.textContent = appState.gasUrl;
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+        label.textContent = 'Mode Demo Lokal';
+        preview.textContent = 'Klik untuk hubungkan Google Apps Script';
+      }
+    }
+
+    function saveGasApiUrl() {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      if (url && !url.startsWith('https://script.google.com/')) {
+        showToast('URL harus berawalan https://script.google.com/...', 'error');
+        return;
+      }
+      appState.gasUrl = url;
+      localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+      updateApiStatusBadge();
+      closeModal('apiConfigModal');
+      syncAllData(true);
+    }
+
+    function disconnectGasApi() {
+      appState.gasUrl = '';
+      localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+      updateApiStatusBadge();
+      closeModal('apiConfigModal');
+      syncAllData(false);
+      showToast('Beralih ke Mode Demo Lokal', 'info');
+    }
+
+    /**
+     * Mengambil semua data dari Google Spreadsheet (GET) atau Demo Storage
+     */
+    async function syncAllData(notify = false) {
+      if (!appState.gasUrl && !IS_GAS_HOSTED) {
+        // Load dari LocalStorage Demo DB
+        const savedDemo = localStorage.getItem(STORAGE_KEYS.DEMO_DB);
+        appState.db = savedDemo ? JSON.parse(savedDemo) : JSON.parse(JSON.stringify(DEFAULT_DEMO_DATA));
+        if (!savedDemo) saveDemoDb();
+        refreshAllViews();
+        if (notify) showToast('Data berhasil disinkronkan (Mode Demo)', 'success');
+        return;
+      }
+
+      // Tampilkan cache instan jika sudah pernah dibuka sebelumnya agar UI langsung muncul tanpa menunggu
+      const cachedLive = localStorage.getItem(STORAGE_KEYS.CACHE_DB);
+      if (cachedLive && !notify) {
+        try {
+          appState.db = JSON.parse(cachedLive);
+          refreshAllViews();
+        } catch (e) {}
+      } else {
+        showLoader(true, 'Mengambil data real-time dari Spreadsheet...');
+      }
+
+      try {
+        let result;
+        if (IS_GAS_HOSTED) {
+          const raw = await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(res => resolve(res))
+              .withFailureHandler(err => reject(err))
+              .clientGetAllData();
+          });
+          result = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        } else {
+          const response = await fetch(`${appState.gasUrl}?action=getAllData`, {
+            method: 'GET',
+            redirect: 'follow'
+          });
+          if (!response.ok) throw new Error('Network error');
+          result = await response.json();
+        }
+
+        if (result && result.status === 'success' && result.data) {
+          appState.db = {
+            users: result.data.users || [],
+            materials: result.data.materials || [],
+            team: result.data.team || [],
+            pos: result.data.pos || [],
+            projects: result.data.projects || [],
+            receiving: result.data.receiving || [],
+            issuance: result.data.issuance || []
+          };
+          localStorage.setItem(STORAGE_KEYS.CACHE_DB, JSON.stringify(appState.db));
+          refreshAllViews();
+          if (notify) showToast('Data berhasil disimpan & disinkronkan', 'success');
+        } else {
+          throw new Error((result && result.message) || 'Invalid response');
+        }
+      } catch (err) {
+        console.error('GAS GET Error:', err);
+        showToast('Tidak dapat terhubung ke spreadsheet', 'error');
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    /**
+     * Mengirim Mutasi Data (POST / UPDATE / DELETE) ke Google Apps Script
+     */
+    async function sendGasMutation(payload, onLocalUpdate) {
+      if (!appState.gasUrl && !IS_GAS_HOSTED) {
+        // Jalankan secara lokal pada Mode Demo
+        onLocalUpdate();
+        saveDemoDb();
+        refreshAllViews();
+        showToast('Data berhasil disimpan', 'success');
+        return true;
+      }
+
+      showLoader(true, 'Menyimpan data ke Google Spreadsheet...');
+      try {
+        let result;
+        if (IS_GAS_HOSTED) {
+          const raw = await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(res => resolve(res))
+              .withFailureHandler(err => reject(err))
+              .clientMutateData(JSON.stringify(payload));
+          });
+          result = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        } else {
+          // Menggunakan text/plain agar terhindar dari CORS preflight OPTIONS di Google Apps Script
+          const response = await fetch(appState.gasUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          result = await response.json();
+        }
+
+        if (result && result.status === 'success') {
+          onLocalUpdate();
+          localStorage.setItem(STORAGE_KEYS.CACHE_DB, JSON.stringify(appState.db));
+          refreshAllViews();
+          showToast('Data berhasil disimpan', 'success');
+          return true;
+        } else {
+          throw new Error((result && result.message) || 'Gagal menyimpan');
+        }
+      } catch (err) {
+        console.error('GAS POST Error:', err);
+        showToast('Tidak dapat terhubung ke spreadsheet', 'error');
+        return false;
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function saveDemoDb() {
+      localStorage.setItem(STORAGE_KEYS.DEMO_DB, JSON.stringify(appState.db));
+    }
+
+    /**
+     * ==================== SISTEM LOGIN & SESSION TIM WAREHOUSE ====================
+     */
+    function handleLogin(e) {
+      e.preventDefault();
+      const valid = validateFields([
+        { id: 'loginUsername', label: 'Username' },
+        { id: 'loginPassword', label: 'Password' }
+      ]);
+      if (!valid) return;
+
+      const uname = document.getElementById('loginUsername').value.trim();
+      const pass = document.getElementById('loginPassword').value.trim();
+
+      // Cek kecocokan di sheet Team (plus fallback akun demo warehouse/admin123)
+      const matchedUser = appState.db.team.find(
+        t => String(t.username).toLowerCase() === uname.toLowerCase() && String(t.password) === pass
+      ) || (uname.toLowerCase() === 'warehouse' && pass === 'admin123'
+        ? { username: 'warehouse', nama: 'Tim Warehouse Utama', role: 'Warehouse Staff' }
+        : null);
+
+      if (!matchedUser) {
+        showToast('Username atau Password tidak sesuai dengan sheet Team!', 'error');
+        return;
+      }
+
+      appState.currentUser = {
+        username: matchedUser.username,
+        nama: matchedUser.nama || matchedUser.username,
+        role: matchedUser.role || 'Tim Warehouse'
+      };
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(appState.currentUser));
+
+      document.getElementById('loginForm').reset();
+      closeModal('loginModal');
+      updateSessionUI();
+      showToast(`Selamat datang, ${appState.currentUser.nama}!`, 'success');
+    }
+
+    function handleLogout() {
+      appState.currentUser = null;
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      updateSessionUI();
+      switchTab('inventory');
+      showToast('Anda telah keluar dari sesi Tim Warehouse', 'info');
+    }
+
+    function updateSessionUI() {
+      const isLoggedIn = Boolean(appState.currentUser);
+      const warehouseSection = document.getElementById('warehouseMenuSection');
+      const guestCard = document.getElementById('guestCard');
+      const loggedUserCard = document.getElementById('loggedUserCard');
+      const mobileLoginBtn = document.getElementById('mobileLoginBtn');
+      const mobileWarehouseNavs = document.querySelectorAll('.warehouse-mobile-nav');
+
+      if (isLoggedIn) {
+        warehouseSection.classList.remove('hidden');
+        guestCard.classList.add('hidden');
+        loggedUserCard.classList.remove('hidden');
+        mobileLoginBtn.classList.add('hidden');
+        mobileWarehouseNavs.forEach(btn => {
+          btn.classList.remove('hidden');
+          btn.classList.add('flex');
+        });
+        document.getElementById('loggedUserName').textContent = appState.currentUser.nama;
+        document.getElementById('loggedUserRole').textContent = appState.currentUser.role;
+      } else {
+        warehouseSection.classList.add('hidden');
+        guestCard.classList.remove('hidden');
+        loggedUserCard.classList.add('hidden');
+        mobileLoginBtn.classList.remove('hidden');
+        mobileWarehouseNavs.forEach(btn => {
+          btn.classList.add('hidden');
+          btn.classList.remove('flex');
+        });
+      }
+    }
+
+    /**
+     * ==================== NAVIGASI TAB & SUB-TAB ====================
+     */
+    function switchTab(tabName) {
+      // Proteksi rute khusus Tim Warehouse
+      if (['receiving', 'issuance', 'master'].includes(tabName) && !appState.currentUser) {
+        openModal('loginModal');
+        showToast('Silakan login sebagai Tim Warehouse terlebih dahulu', 'info');
+        return;
+      }
+
+      appState.activeTab = tabName;
+      ['inventory', 'receiving', 'issuance', 'master'].forEach(id => {
+        const el = document.getElementById(`view-${id}`);
+        if (el) el.classList.toggle('hidden', id !== tabName);
+      });
+
+      // Update Active State Tombol Sidebar & Bottom Nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-nav') === tabName;
+        if (isActive) {
+          btn.classList.add('bg-gold-500', 'text-white', 'shadow-gold-glow');
+          btn.classList.remove('text-silver-600', 'dark:text-brown-300', 'hover:bg-silver-100', 'dark:hover:bg-brown-800');
+        } else {
+          btn.classList.remove('bg-gold-500', 'text-white', 'shadow-gold-glow');
+          btn.classList.add('text-silver-600', 'dark:text-brown-300', 'hover:bg-silver-100', 'dark:hover:bg-brown-800');
+        }
+      });
+
+      // Update Header Judul Halaman
+      const titles = {
+        inventory: ['Dashboard Inventory', 'Monitoring stok material & proyek secara real-time'],
+        receiving: ['Dashboard Warehouse — Receiving', 'Pencatatan penerimaan material masuk ke gudang'],
+        issuance: ['Dashboard Warehouse — Issuance', 'Pencatatan pengeluaran material ke lapangan / project'],
+        master: ['Master Data Warehouse', 'Kelola daftar master material & daftar project aktif']
+      };
+      document.getElementById('pageTitle').textContent = titles[tabName][0];
+      document.getElementById('pageSubtitle').textContent = titles[tabName][1];
+
+      toggleSidebar(false);
+    }
+
+    function switchInventorySubTab(sub) {
+      const genBtn = document.getElementById('subTabGeneralBtn');
+      const projBtn = document.getElementById('subTabProjectBtn');
+      const genPanel = document.getElementById('invPanelGeneral');
+      const projPanel = document.getElementById('invPanelProject');
+
+      if (sub === 'general') {
+        genBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-brown-800 text-brown-900 dark:text-gold-400 shadow-xs flex items-center justify-center gap-2';
+        projBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-silver-600 dark:text-brown-300 flex items-center justify-center gap-2';
+        genPanel.classList.remove('hidden');
+        projPanel.classList.add('hidden');
+      } else {
+        projBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-brown-800 text-brown-900 dark:text-gold-400 shadow-xs flex items-center justify-center gap-2';
+        genBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-silver-600 dark:text-brown-300 flex items-center justify-center gap-2';
+        projPanel.classList.remove('hidden');
+        genPanel.classList.add('hidden');
+      }
+    }
+
+    /**
+     * ==================== PERHITUNGAN & RENDER DASHBOARD INVENTORY ====================
+     */
+    function refreshAllViews() {
+      populateDropdowns();
+      updateDashboardStats();
+      renderGeneralInventory();
+      renderProjectCards();
+      if (appState.selectedProjectCode) renderProjectDetail(appState.selectedProjectCode);
+      renderReceivingTable();
+      renderIssuanceTable();
+      renderMasterMaterials();
+      renderMasterProjects();
+      switchTab(appState.activeTab);
+    }
+
+    function populateDropdowns() {
+      const { materials, projects, pos, users } = appState.db;
+
+      // Helper isi select
+      const fillSelect = (id, items, placeholder, valueKey, labelFn) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const currentVal = el.value;
+        el.innerHTML = `<option value="">${placeholder}</option>` +
+          items.map(item => `<option value="${item[valueKey]}">${labelFn(item)}</option>`).join('');
+        if (currentVal) el.value = currentVal;
+      };
+
+      // Form Receiving & Issuance Dropdowns
+      fillSelect('recPO', pos, '-- Pilih Nomor PO --', 'poNumber', p => `${p.poNumber} (${p.supplier || 'Supplier'})`);
+      fillSelect('recProject', projects, '-- Pilih Project --', 'projectCode', p => `${p.projectCode} - ${p.projectName}`);
+      fillSelect('recItem', materials, '-- Pilih Material --', 'itemCode', m => `${m.itemCode} — ${m.description} (${m.unit || 'Unit'})`);
+      fillSelect('recUser', users, '-- Pilih User --', 'user', u => `${u.user} (${u.departemen})`);
+
+      fillSelect('issProject', projects, '-- Pilih Project --', 'projectCode', p => `${p.projectCode} - ${p.projectName}`);
+      fillSelect('issItem', materials, '-- Pilih Material --', 'itemCode', m => `${m.itemCode} — ${m.description} (${m.unit || 'Unit'})`);
+      fillSelect('issUser', users, '-- Pilih User --', 'user', u => `${u.user} (${u.departemen})`);
+
+      // Filter Dropdowns di General Inventory
+      fillSelect('filterPO', pos, 'Semua PO', 'poNumber', p => p.poNumber);
+      fillSelect('filterProject', projects, 'Semua Project', 'projectCode', p => `${p.projectCode} - ${p.projectName}`);
+      fillSelect('filterUser', users, 'Semua User', 'user', u => u.user);
+
+      // Unique Departemen
+      const depts = [...new Set(users.map(u => u.departemen).filter(Boolean))];
+      const filterDeptEl = document.getElementById('filterDept');
+      if (filterDeptEl) {
+        const cur = filterDeptEl.value;
+        filterDeptEl.innerHTML = `<option value="">Semua Dept</option>` + depts.map(d => `<option value="${d}">${d}</option>`).join('');
+        filterDeptEl.value = cur;
+      }
+    }
+
+    function autoFillDept(userSelectId, deptInputId) {
+      const selectedUser = document.getElementById(userSelectId).value;
+      const found = appState.db.users.find(u => u.user === selectedUser);
+      if (found && found.departemen) {
+        document.getElementById(deptInputId).value = found.departemen;
+      }
+    }
+
+    function getMaterialStockSummary(itemCode) {
+      const totalRec = appState.db.receiving
+        .filter(r => r.itemCode === itemCode)
+        .reduce((sum, r) => sum + Number(r.qty || 0), 0);
+      const totalIss = appState.db.issuance
+        .filter(i => i.itemCode === itemCode)
+        .reduce((sum, i) => sum + Number(i.qty || 0), 0);
+      return { totalRec, totalIss, soh: totalRec - totalIss };
+    }
+
+    function updateAvailableStockHint() {
+      const code = document.getElementById('issItem').value;
+      const hint = document.getElementById('issStockHint');
+      if (!code) {
+        hint.textContent = '';
+        return;
+      }
+      const mat = appState.db.materials.find(m => m.itemCode === code);
+      const { soh } = getMaterialStockSummary(code);
+      hint.textContent = `Stok Tersedia (Stock on Hand): ${soh} ${mat ? mat.unit : ''}`;
+    }
+
+    function updateDashboardStats() {
+      const totalItems = appState.db.materials.length;
+      const totalRec = appState.db.receiving.reduce((acc, r) => acc + Number(r.qty || 0), 0);
+      const totalIss = appState.db.issuance.reduce((acc, i) => acc + Number(i.qty || 0), 0);
+      const soh = totalRec - totalIss;
+
+      document.getElementById('statTotalItems').textContent = totalItems.toLocaleString('id-ID');
+      document.getElementById('statTotalReceiving').textContent = totalRec.toLocaleString('id-ID');
+      document.getElementById('statTotalIssuance').textContent = totalIss.toLocaleString('id-ID');
+      document.getElementById('statStockOnHand').textContent = soh.toLocaleString('id-ID');
+    }
+
+    /**
+     * Membangun dataset gabungan General Inventory sesuai filter aktif
+     */
+    function getFilteredGeneralInventoryRows() {
+      const q = (document.getElementById('invSearchInput')?.value || '').toLowerCase();
+      const fDate = document.getElementById('filterDate')?.value || '';
+      const fPO = document.getElementById('filterPO')?.value || '';
+      const fProj = document.getElementById('filterProject')?.value || '';
+      const fUser = document.getElementById('filterUser')?.value || '';
+      const fDept = document.getElementById('filterDept')?.value || '';
+
+      return appState.db.materials.map(mat => {
+        // Filter transaksi receiving untuk material ini
+        const recList = appState.db.receiving.filter(r => {
+          if (r.itemCode !== mat.itemCode) return false;
+          if (fDate && r.date !== fDate) return false;
+          if (fPO && r.poNumber !== fPO) return false;
+          if (fProj && r.projectCode !== fProj) return false;
+          if (fUser && r.user !== fUser) return false;
+          if (fDept && r.departemen !== fDept) return false;
+          return true;
+        });
+
+        // Filter transaksi issuance untuk material ini
+        const issList = appState.db.issuance.filter(i => {
+          if (i.itemCode !== mat.itemCode) return false;
+          if (fDate && i.date !== fDate) return false;
+          if (fProj && i.projectCode !== fProj) return false;
+          if (fUser && i.user !== fUser) return false;
+          if (fDept && i.departemen !== fDept) return false;
+          return true;
+        });
+
+        const stockReceiving = recList.reduce((s, r) => s + Number(r.qty || 0), 0);
+        const stockIssued = issList.reduce((s, i) => s + Number(i.qty || 0), 0);
+        const stockOnHand = stockReceiving - stockIssued;
+
+        // Ambil tanggal penerimaan terbaru & user/departemen terkait
+        const latestRec = recList[recList.length - 1] || appState.db.receiving.filter(r => r.itemCode === mat.itemCode).pop();
+        const latestIss = issList[issList.length - 1];
+
+        const tglPenerimaan = latestRec ? latestRec.date : '-';
+        const poRef = latestRec ? latestRec.poNumber : '-';
+        const projRef = latestRec ? latestRec.projectCode : (latestIss ? latestIss.projectCode : '-');
+        const userRef = latestRec ? latestRec.user : (latestIss ? latestIss.user : '-');
+        const deptRef = latestRec ? latestRec.departemen : (latestIss ? latestIss.departemen : '-');
+
+        return {
+          itemCode: mat.itemCode,
+          description: mat.description,
+          unit: mat.unit || 'Unit',
+          tglPenerimaan,
+          poRef,
+          projRef,
+          stockReceiving,
+          stockIssued,
+          stockOnHand,
+          user: userRef,
+          departemen: deptRef,
+          hasFilteredActivity: recList.length > 0 || issList.length > 0
+        };
+      }).filter(row => {
+        // Jika ada filter dropdown aktif, hanya tampilkan baris yang punya aktivitas sesuai filter
+        const hasDropdownFilter = Boolean(fDate || fPO || fProj || fUser || fDept);
+        if (hasDropdownFilter && !row.hasFilteredActivity) return false;
+
+        if (!q) return true;
+        return (
+          row.itemCode.toLowerCase().includes(q) ||
+          row.description.toLowerCase().includes(q) ||
+          row.poRef.toLowerCase().includes(q) ||
+          row.projRef.toLowerCase().includes(q) ||
+          row.user.toLowerCase().includes(q) ||
+          row.departemen.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function renderGeneralInventory() {
+      const tbody = document.getElementById('generalInventoryTbody');
+      const rows = getFilteredGeneralInventoryRows();
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 px-4 text-center text-silver-400 dark:text-brown-400">
+              <span class="material-symbols-rounded text-4xl block mb-1">inventory_2</span>
+              Tidak ada data material yang sesuai dengan pencarian/filter.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const badgeClass = r.stockOnHand <= 0
+          ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
+          : r.stockOnHand < 20
+          ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
+
+        return `
+          <tr class="hover:bg-gold-50/50 dark:hover:bg-brown-800/60 transition">
+            <td class="py-3.5 px-4 font-mono font-bold text-gold-700 dark:text-gold-400 whitespace-nowrap">${r.itemCode}</td>
+            <td class="py-3.5 px-4">
+              <p class="font-semibold text-brown-900 dark:text-white">${r.description}</p>
+              <span class="text-[11px] text-silver-500 dark:text-brown-400">Satuan: ${r.unit} • PO: ${r.poRef}</span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-silver-600 dark:text-silver-300">${r.tglPenerimaan}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400">${r.stockReceiving.toLocaleString('id-ID')}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-amber-600 dark:text-amber-400">${r.stockIssued.toLocaleString('id-ID')}</td>
+            <td class="py-3.5 px-4 text-right">
+              <span class="inline-block px-2.5 py-1 rounded-xl font-bold text-xs ${badgeClass}">
+                ${r.stockOnHand.toLocaleString('id-ID')} ${r.unit}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 font-medium whitespace-nowrap">${r.user}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg bg-silver-100 dark:bg-brown-800 text-brown-700 dark:text-silver-300 text-[11px] font-medium">${r.departemen}</span>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function resetInventoryFilters() {
+      document.getElementById('invSearchInput').value = '';
+      document.getElementById('filterDate').value = '';
+      document.getElementById('filterPO').value = '';
+      document.getElementById('filterProject').value = '';
+      document.getElementById('filterUser').value = '';
+      document.getElementById('filterDept').value = '';
+      renderGeneralInventory();
+    }
+
+    /**
+     * ==================== PROJECT LIST & RINCIAN PER PROJECT ====================
+     */
+    function renderProjectCards() {
+      const grid = document.getElementById('projectCardsGrid');
+      const q = (document.getElementById('projectSearchInput')?.value || '').toLowerCase();
+
+      const filtered = appState.db.projects.filter(p =>
+        p.projectCode.toLowerCase().includes(q) ||
+        p.projectName.toLowerCase().includes(q) ||
+        (p.location || '').toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-silver-400">Tidak ada project ditemukan.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(proj => {
+        const recQty = appState.db.receiving
+          .filter(r => r.projectCode === proj.projectCode)
+          .reduce((s, r) => s + Number(r.qty || 0), 0);
+        const issQty = appState.db.issuance
+          .filter(i => i.projectCode === proj.projectCode)
+          .reduce((s, i) => s + Number(i.qty || 0), 0);
+        const soh = recQty - issQty;
+        const isSelected = appState.selectedProjectCode === proj.projectCode;
+
+        return `
+          <div onclick="renderProjectDetail('${proj.projectCode}')" class="cursor-pointer bg-white dark:bg-brown-900 rounded-3xl p-5 border-2 ${isSelected ? 'border-gold-500 shadow-gold-glow' : 'border-silver-200 dark:border-brown-800 hover:border-gold-400'} shadow-material transition-all active:scale-[0.99]">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <span class="px-2.5 py-1 rounded-xl bg-brown-100 dark:bg-brown-800 text-brown-800 dark:text-gold-400 font-mono text-xs font-bold">${proj.projectCode}</span>
+              <span class="material-symbols-rounded text-gold-500">arrow_forward_ios</span>
+            </div>
+            <h4 class="font-display font-bold text-base text-brown-900 dark:text-white line-clamp-1">${proj.projectName}</h4>
+            <p class="text-xs text-silver-500 dark:text-brown-300 flex items-center gap-1 mt-1 mb-4">
+              <span class="material-symbols-rounded text-sm text-gold-500">location_on</span>
+              <span>${proj.location || '-'}</span>
+            </p>
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-silver-100 dark:border-brown-800 text-center">
+              <div>
+                <p class="text-[10px] text-silver-400 uppercase font-semibold">Received</p>
+                <p class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${recQty}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-silver-400 uppercase font-semibold">Issued</p>
+                <p class="text-sm font-bold text-amber-600 dark:text-amber-400">${issQty}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-silver-400 uppercase font-semibold">On Hand</p>
+                <p class="text-sm font-bold text-brown-900 dark:text-gold-400">${soh}</p>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderProjectDetail(projectCode) {
+      appState.selectedProjectCode = projectCode;
+      renderProjectCards();
+
+      const proj = appState.db.projects.find(p => p.projectCode === projectCode);
+      if (!proj) return;
+
+      const container = document.getElementById('projectDetailContainer');
+      document.getElementById('selectedProjectTitle').textContent = proj.projectName;
+      document.getElementById('selectedProjectMeta').textContent = `${proj.projectCode} • Lokasi: ${proj.location || '-'}`;
+
+      // Kumpulkan semua material yang pernah diterima atau dikeluarkan di project ini
+      const involvedCodes = new Set([
+        ...appState.db.receiving.filter(r => r.projectCode === projectCode).map(r => r.itemCode),
+        ...appState.db.issuance.filter(i => i.projectCode === projectCode).map(i => i.itemCode)
+      ]);
+
+      const tbody = document.getElementById('projectDetailTbody');
+      if (involvedCodes.size === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-silver-400">Belum ada transaksi material pada project ini.</td></tr>`;
+      } else {
+        tbody.innerHTML = [...involvedCodes].map(code => {
+          const mat = appState.db.materials.find(m => m.itemCode === code) || { description: code, unit: 'Unit' };
+          const rec = appState.db.receiving
+            .filter(r => r.projectCode === projectCode && r.itemCode === code)
+            .reduce((s, r) => s + Number(r.qty || 0), 0);
+          const iss = appState.db.issuance
+            .filter(i => i.projectCode === projectCode && i.itemCode === code)
+            .reduce((s, i) => s + Number(i.qty || 0), 0);
+          const soh = rec - iss;
+
+          return `
+            <tr class="hover:bg-gold-50/40 dark:hover:bg-brown-800/50">
+              <td class="py-3 px-4 font-mono font-bold text-gold-700 dark:text-gold-400">${code}</td>
+              <td class="py-3 px-4 font-medium">${mat.description}</td>
+              <td class="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400">${rec.toLocaleString('id-ID')} ${mat.unit}</td>
+              <td class="py-3 px-4 text-right font-semibold text-amber-600 dark:text-amber-400">${iss.toLocaleString('id-ID')} ${mat.unit}</td>
+              <td class="py-3 px-4 text-right font-bold text-brown-900 dark:text-white">${soh.toLocaleString('id-ID')} ${mat.unit}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      container.classList.remove('hidden');
+      container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeProjectDetail() {
+      appState.selectedProjectCode = null;
+      document.getElementById('projectDetailContainer').classList.add('hidden');
+      renderProjectCards();
+    }
+
+    /**
+     * ==================== TRANSAKSI RECEIVING & ISSUANCE ====================
+     */
+    async function submitReceiving(e) {
+      e.preventDefault();
+      const valid = validateFields([
+        { id: 'recDate', label: 'Tanggal Penerimaan' },
+        { id: 'recPO', label: 'Nomor PO' },
+        { id: 'recProject', label: 'Project' },
+        { id: 'recItem', label: 'Material' },
+        { id: 'recQty', label: 'Jumlah Diterima' },
+        { id: 'recUser', label: 'User Penerima' },
+        { id: 'recDept', label: 'Departemen' }
+      ]);
+      if (!valid) return;
+
+      const qtyVal = Number(document.getElementById('recQty').value);
+      if (qtyVal <= 0) {
+        showToast('Jumlah penerimaaan harus lebih dari 0', 'error');
+        return;
+      }
+
+      const newRecord = {
+        id: 'REC-' + Date.now(),
+        date: document.getElementById('recDate').value,
+        poNumber: document.getElementById('recPO').value,
+        projectCode: document.getElementById('recProject').value,
+        itemCode: document.getElementById('recItem').value,
+        qty: qtyVal,
+        user: document.getElementById('recUser').value,
+        departemen: document.getElementById('recDept').value.trim()
+      };
+
+      const ok = await sendGasMutation(
+        { action: 'addReceiving', data: newRecord },
+        () => appState.db.receiving.push(newRecord)
+      );
+
+      if (ok) {
+        document.getElementById('recQty').value = '';
+      }
+    }
+
+    function renderReceivingTable() {
+      const tbody = document.getElementById('receivingTbody');
+      const q = (document.getElementById('recSearchInput')?.value || '').toLowerCase();
+
+      const list = [...appState.db.receiving].reverse().filter(r => {
+        const mat = appState.db.materials.find(m => m.itemCode === r.itemCode);
+        const desc = mat ? mat.description : '';
+        return (
+          r.poNumber.toLowerCase().includes(q) ||
+          r.itemCode.toLowerCase().includes(q) ||
+          desc.toLowerCase().includes(q) ||
+          r.projectCode.toLowerCase().includes(q) ||
+          r.user.toLowerCase().includes(q)
+        );
+      });
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-silver-400">Belum ada data receiving.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const mat = appState.db.materials.find(m => m.itemCode === r.itemCode);
+        return `
+          <tr class="hover:bg-silver-50 dark:hover:bg-brown-800/50">
+            <td class="py-3 px-3 whitespace-nowrap">${r.date}</td>
+            <td class="py-3 px-3 font-mono font-semibold text-brown-800 dark:text-gold-400">${r.poNumber}</td>
+            <td class="py-3 px-3">
+              <span class="font-bold">${r.itemCode}</span>
+              <p class="text-[11px] text-silver-500 dark:text-brown-300 truncate max-w-[160px]">${mat ? mat.description : ''}</p>
+            </td>
+            <td class="py-3 px-3 font-mono">${r.projectCode}</td>
+            <td class="py-3 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400">+${Number(r.qty).toLocaleString('id-ID')}</td>
+            <td class="py-3 px-3">
+              <p class="font-medium">${r.user}</p>
+              <span class="text-[10px] text-silver-500">${r.departemen}</span>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <button onclick="confirmDeleteItem('deleteReceiving', '${r.id}', 'transaksi Receiving ${r.itemCode}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Hapus">
+                <span class="material-symbols-rounded text-base">delete</span>
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function submitIssuance(e) {
+      e.preventDefault();
+      const valid = validateFields([
+        { id: 'issDate', label: 'Tanggal Pengeluaran' },
+        { id: 'issProject', label: 'Project Pengguna' },
+        { id: 'issItem', label: 'Material' },
+        { id: 'issQty', label: 'Jumlah Dikeluarkan' },
+        { id: 'issUser', label: 'User Pemohon' },
+        { id: 'issDept', label: 'Departemen' }
+      ]);
+      if (!valid) return;
+
+      const itemCode = document.getElementById('issItem').value;
+      const qtyVal = Number(document.getElementById('issQty').value);
+      const { soh } = getMaterialStockSummary(itemCode);
+
+      if (qtyVal <= 0) {
+        showToast('Jumlah pengeluaran harus lebih dari 0', 'error');
+        return;
+      }
+      if (qtyVal > soh) {
+        showToast(`Stok tidak mencukupi! Stock on Hand saat ini: ${soh}`, 'error');
+        return;
+      }
+
+      const newRecord = {
+        id: 'ISS-' + Date.now(),
+        date: document.getElementById('issDate').value,
+        projectCode: document.getElementById('issProject').value,
+        itemCode,
+        qty: qtyVal,
+        user: document.getElementById('issUser').value,
+        departemen: document.getElementById('issDept').value.trim()
+      };
+
+      const ok = await sendGasMutation(
+        { action: 'addIssuance', data: newRecord },
+        () => appState.db.issuance.push(newRecord)
+      );
+
+      if (ok) {
+        document.getElementById('issQty').value = '';
+        updateAvailableStockHint();
+      }
+    }
+
+    function renderIssuanceTable() {
+      const tbody = document.getElementById('issuanceTbody');
+      const q = (document.getElementById('issSearchInput')?.value || '').toLowerCase();
+
+      const list = [...appState.db.issuance].reverse().filter(i => {
+        const mat = appState.db.materials.find(m => m.itemCode === i.itemCode);
+        const desc = mat ? mat.description : '';
+        return (
+          i.itemCode.toLowerCase().includes(q) ||
+          desc.toLowerCase().includes(q) ||
+          i.projectCode.toLowerCase().includes(q) ||
+          i.user.toLowerCase().includes(q)
+        );
+      });
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-silver-400">Belum ada data issuance.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(i => {
+        const mat = appState.db.materials.find(m => m.itemCode === i.itemCode);
+        return `
+          <tr class="hover:bg-silver-50 dark:hover:bg-brown-800/50">
+            <td class="py-3 px-3 whitespace-nowrap">${i.date}</td>
+            <td class="py-3 px-3">
+              <span class="font-bold">${i.itemCode}</span>
+              <p class="text-[11px] text-silver-500 dark:text-brown-300 truncate max-w-[160px]">${mat ? mat.description : ''}</p>
+            </td>
+            <td class="py-3 px-3 font-mono">${i.projectCode}</td>
+            <td class="py-3 px-3 text-right font-bold text-amber-600 dark:text-amber-400">-${Number(i.qty).toLocaleString('id-ID')}</td>
+            <td class="py-3 px-3">
+              <p class="font-medium">${i.user}</p>
+              <span class="text-[10px] text-silver-500">${i.departemen}</span>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <button onclick="confirmDeleteItem('deleteIssuance', '${i.id}', 'transaksi Issuance ${i.itemCode}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Hapus">
+                <span class="material-symbols-rounded text-base">delete</span>
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    /**
+     * ==================== CRUD MASTER MATERIAL & MASTER PROJECT ====================
+     */
+    function renderMasterMaterials() {
+      const tbody = document.getElementById('masterMaterialTbody');
+      const q = (document.getElementById('masterMatSearch')?.value || '').toLowerCase();
+
+      const list = appState.db.materials.filter(m =>
+        m.itemCode.toLowerCase().includes(q) ||
+        m.description.toLowerCase().includes(q)
+      );
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-silver-400">Tidak ada data material.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(m => `
+        <tr class="hover:bg-silver-50 dark:hover:bg-brown-800/50">
+          <td class="py-2.5 px-3 font-mono font-bold text-gold-700 dark:text-gold-400 whitespace-nowrap">${m.itemCode}</td>
+          <td class="py-2.5 px-3 font-medium">${m.description}</td>
+          <td class="py-2.5 px-3 text-silver-500">${m.unit || 'Unit'}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <button onclick="openMaterialModal('${m.itemCode}')" class="p-1.5 rounded-lg text-gold-600 hover:bg-gold-50 dark:hover:bg-brown-800" title="Edit">
+              <span class="material-symbols-rounded text-base">edit</span>
+            </button>
+            <button onclick="confirmDeleteItem('deleteMaterial', '${m.itemCode}', 'material ${m.itemCode}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Hapus">
+              <span class="material-symbols-rounded text-base">delete</span>
+            </button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function openMaterialModal(editCode = '') {
+      document.getElementById('materialForm').reset();
+      document.getElementById('matEditOldCode').value = editCode;
+
+      if (editCode) {
+        const item = appState.db.materials.find(m => m.itemCode === editCode);
+        document.getElementById('materialModalTitle').textContent = 'Edit Master Material';
+        document.getElementById('matCodeInput').value = item.itemCode;
+        document.getElementById('matDescInput').value = item.description;
+        document.getElementById('matUnitInput').value = item.unit || 'Unit';
+      } else {
+        document.getElementById('materialModalTitle').textContent = 'Tambah Material Baru';
+      }
+      openModal('materialModal');
+    }
+
+    async function saveMaterial(e) {
+      e.preventDefault();
+      const valid = validateFields([
+        { id: 'matCodeInput', label: 'Item Code' },
+        { id: 'matDescInput', label: 'Description Material' },
+        { id: 'matUnitInput', label: 'Satuan' }
+      ]);
+      if (!valid) return;
+
+      const oldCode = document.getElementById('matEditOldCode').value;
+      const itemCode = document.getElementById('matCodeInput').value.trim();
+      const description = document.getElementById('matDescInput').value.trim();
+      const unit = document.getElementById('matUnitInput').value.trim();
+
+      if (!oldCode && appState.db.materials.some(m => m.itemCode.toLowerCase() === itemCode.toLowerCase())) {
+        showToast('Item Code sudah terdaftar!', 'error');
+        return;
+      }
+
+      const action = oldCode ? 'updateMaterial' : 'addMaterial';
+      const ok = await sendGasMutation(
+        { action, oldCode, data: { itemCode, description, unit } },
+        () => {
+          if (oldCode) {
+            const idx = appState.db.materials.findIndex(m => m.itemCode === oldCode);
+            if (idx > -1) appState.db.materials[idx] = { itemCode, description, unit };
+          } else {
+            appState.db.materials.push({ itemCode, description, unit });
+          }
+        }
+      );
+
+      if (ok) closeModal('materialModal');
+    }
+
+    function renderMasterProjects() {
+      const tbody = document.getElementById('masterProjectTbody');
+      const q = (document.getElementById('masterProjSearch')?.value || '').toLowerCase();
+
+      const list = appState.db.projects.filter(p =>
+        p.projectCode.toLowerCase().includes(q) ||
+        p.projectName.toLowerCase().includes(q) ||
+        (p.location || '').toLowerCase().includes(q)
+      );
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-silver-400">Tidak ada data project.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(p => `
+        <tr class="hover:bg-silver-50 dark:hover:bg-brown-800/50">
+          <td class="py-2.5 px-3 font-mono font-bold text-brown-800 dark:text-gold-400 whitespace-nowrap">${p.projectCode}</td>
+          <td class="py-2.5 px-3 font-medium">${p.projectName}</td>
+          <td class="py-2.5 px-3 text-silver-500">${p.location || '-'}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <button onclick="openProjectModal('${p.projectCode}')" class="p-1.5 rounded-lg text-gold-600 hover:bg-gold-50 dark:hover:bg-brown-800" title="Edit">
+              <span class="material-symbols-rounded text-base">edit</span>
+            </button>
+            <button onclick="confirmDeleteItem('deleteProject', '${p.projectCode}', 'project ${p.projectCode}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Hapus">
+              <span class="material-symbols-rounded text-base">delete</span>
+            </button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function openProjectModal(editCode = '') {
+      document.getElementById('projectForm').reset();
+      document.getElementById('projEditOldCode').value = editCode;
+
+      if (editCode) {
+        const item = appState.db.projects.find(p => p.projectCode === editCode);
+        document.getElementById('projectModalTitle').textContent = 'Edit Master Project';
+        document.getElementById('projCodeInput').value = item.projectCode;
+        document.getElementById('projNameInput').value = item.projectName;
+        document.getElementById('projLocInput').value = item.location || '';
+      } else {
+        document.getElementById('projectModalTitle').textContent = 'Tambah Project Baru';
+      }
+      openModal('projectModal');
+    }
+
+    async function saveProject(e) {
+      e.preventDefault();
+      const valid = validateFields([
+        { id: 'projCodeInput', label: 'Project Code' },
+        { id: 'projNameInput', label: 'Project Name' },
+        { id: 'projLocInput', label: 'Lokasi Project' }
+      ]);
+      if (!valid) return;
+
+      const oldCode = document.getElementById('projEditOldCode').value;
+      const projectCode = document.getElementById('projCodeInput').value.trim();
+      const projectName = document.getElementById('projNameInput').value.trim();
+      const location = document.getElementById('projLocInput').value.trim();
+
+      if (!oldCode && appState.db.projects.some(p => p.projectCode.toLowerCase() === projectCode.toLowerCase())) {
+        showToast('Project Code sudah terdaftar!', 'error');
+        return;
+      }
+
+      const action = oldCode ? 'updateProject' : 'addProject';
+      const ok = await sendGasMutation(
+        { action, oldCode, data: { projectCode, projectName, location } },
+        () => {
+          if (oldCode) {
+            const idx = appState.db.projects.findIndex(p => p.projectCode === oldCode);
+            if (idx > -1) appState.db.projects[idx] = { projectCode, projectName, location };
+          } else {
+            appState.db.projects.push({ projectCode, projectName, location });
+          }
+        }
+      );
+
+      if (ok) closeModal('projectModal');
+    }
+
+    /**
+     * ==================== KONFIRMASI & EKSEKUSI DELETE ====================
+     */
+    function confirmDeleteItem(action, key, label) {
+      document.getElementById('confirmDeleteText').textContent = `Apakah Anda yakin ingin menghapus ${label}? Data di Spreadsheet juga akan dihapus.`;
+      const yesBtn = document.getElementById('confirmDeleteYesBtn');
+
+      yesBtn.onclick = async () => {
+        closeModal('confirmDeleteModal');
+        await sendGasMutation({ action, key }, () => {
+          if (action === 'deleteMaterial') {
+            appState.db.materials = appState.db.materials.filter(m => m.itemCode !== key);
+          } else if (action === 'deleteProject') {
+            appState.db.projects = appState.db.projects.filter(p => p.projectCode !== key);
+          } else if (action === 'deleteReceiving') {
+            appState.db.receiving = appState.db.receiving.filter(r => r.id !== key);
+          } else if (action === 'deleteIssuance') {
+            appState.db.issuance = appState.db.issuance.filter(i => i.id !== key);
+          }
+        });
+      };
+
+      openModal('confirmDeleteModal');
+    }
+
+    /**
+     * ==================== EXPORT DATA KE PDF, EXCEL (.XLSX), DAN CSV ====================
+     */
+    function exportInventory(format) {
+      const rows = getFilteredGeneralInventoryRows();
+      if (rows.length === 0) {
+        showToast('Tidak ada data untuk diunduh', 'error');
+        return;
+      }
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      const fileName = `AURUM_Inventory_Report_${dateTag}`;
+
+      const formattedData = rows.map(r => ({
+        'Item Code': r.itemCode,
+        'Deskripsi Material': r.description,
+        'Satuan': r.unit,
+        'Tgl Penerimaan': r.tglPenerimaan,
+        'Stock Receiving': r.stockReceiving,
+        'Stock Issued': r.stockIssued,
+        'Stock on Hand': r.stockOnHand,
+        'User': r.user,
+        'Departemen': r.departemen
+      }));
+
+      if (format === 'xlsx' || format === 'csv') {
+        const ws = XLSX.utils.json_to_sheet(formattedData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'General Inventory');
+        XLSX.writeFile(wb, `${fileName}.${format}`);
+        showToast(`Laporan berhasil diunduh (${format.toUpperCase()})`, 'success');
+      } else if (format === 'pdf') {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape' });
+
+        doc.setFontSize(14);
+        doc.setTextColor(87, 64, 53); // Brown header
+        doc.text('AURUM WMS — Laporan General Inventory', 14, 16);
+
+        doc.setFontSize(9);
+        doc.setTextColor(100);
+        doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 22);
+
+        doc.autoTable({
+          startY: 27,
+          head: [['Item Code', 'Deskripsi Material', 'Tgl Terima', 'Receiving', 'Issued', 'Stock on Hand', 'User', 'Departemen']],
+          body: rows.map(r => [
+            r.itemCode,
+            r.description,
+            r.tglPenerimaan,
+            r.stockReceiving,
+            r.stockIssued,
+            `${r.stockOnHand} ${r.unit}`,
+            r.user,
+            r.departemen
+          ]),
+          headStyles: { fillColor: [197, 146, 46] }, // Gold Accent
+          styles: { fontSize: 8 }
+        });
+
+        doc.save(`${fileName}.pdf`);
+        showToast('Laporan PDF berhasil diunduh', 'success');
+      }
+    }
+  </script>
+</body>
+</html>
